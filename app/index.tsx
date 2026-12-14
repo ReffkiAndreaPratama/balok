@@ -66,7 +66,7 @@ export default function App() {
 				{globalError && <ErrorScreen title="GLOBAL ERROR" body={globalError} />}
 				{!globalError && <>
 					<Background />
-					{[...Array(25)].map((_, i) => (
+					{[...Array(10)].map((_, i) => (
 						<PieceParticle key={`particle${i}`} />
 					))}
 

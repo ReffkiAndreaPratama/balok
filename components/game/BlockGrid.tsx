@@ -236,7 +236,6 @@ function BlockDroppable({
 	};
 
 	const animatedStyle = useAnimatedStyle(() => {
-		runOnJS(updateLayout)();
 		const active = possibleBoardDropSpots.value[y][x] == 1;
 		if (active) {
 			// use a smaller size droppable than the block so that detection does not overlap with other blocks.
@@ -251,6 +250,15 @@ function BlockDroppable({
 			};
 		}
 	}, [props, possibleBoardDropSpots]);
+
+	// only refresh the cached layout when this cell actually becomes (un)droppable,
+	// instead of flooding the JS thread on every frame
+	useAnimatedReaction(
+		() => possibleBoardDropSpots.value[y][x] == 1,
+		() => {
+			runOnJS(updateLayout)();
+		},
+	);
 
 	return (
 		<Animated.View {...props} style={[style, animatedStyle]} {...otherProps}>

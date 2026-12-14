@@ -3,7 +3,7 @@ import { Hand } from "@/constants/Hand";
 import { createFilledBlockStyle } from "@/constants/Piece";
 import { SharedPoint, useDraggable } from "@mgcrea/react-native-dnd";
 import { StyleSheet, View } from "react-native";
-import Animated, { SharedValue, runOnJS, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { SharedValue, runOnJS, useAnimatedReaction, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
 
 interface HandProps {
 	hand: SharedValue<Hand>
@@ -139,12 +139,22 @@ function PieceDraggable({ children, id, createStyle, hand, ...otherProps }: Piec
 	}
 
 	const animatedStyle = useAnimatedStyle(() => {
-		runOnJS(updateLayout)();
 		const isSleeping = state.value === "sleeping"; // Should not animate if sleeping
 		const isActive = state.value === "dragging";
 		const isActing = state.value === "acting";
 		return createStyle(isSleeping, isActive, isActing, offset, hand.value);
 	}, [state, hand]);
+
+	// refresh the cached draggable layout only when the piece shape or drag state changes
+	useAnimatedReaction(
+		() => {
+			const piece = hand.value[Number(id)];
+			return `${state.value}:${piece ? piece.matrix.length + "x" + piece.matrix[0].length : "none"}`;
+		},
+		() => {
+			runOnJS(updateLayout)();
+		},
+	);
 
 	return <Animated.View {...props} style={animatedStyle} {...otherProps}>
 		{children}
