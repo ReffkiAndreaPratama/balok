@@ -23,6 +23,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
   violet, amber, sky, pink).
 - README dan SETUP.md ditulis ulang.
 
+### Fixed
+
+- Android: layar kosong/putih saat masuk mode game, disebabkan prop
+  `boxShadow` berupa string CSS yang tidak valid di native.
+- Android: sound effect gagal dimuat di release build (asset kini
+  di-resolve ke URI file lokal lewat `expo-asset` dan di-preload).
+- Performa: menghapus pemanggilan `runOnJS` tiap frame pada update
+  layout drag & drop.
+
 ### Removed
 
 - Power-up undo dan shuffle.
