@@ -69,5 +69,6 @@
     "typescript": "^5.3.3"
   },
   "author": "TamaPixel",
+  "license": "MIT",
   "private": true
 }
