@@ -62,7 +62,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 	const isRush = gameMode == GameModeType.Rush;
 	const boardLength = gameMode == GameModeType.Chaos ? 10 : 8;
 	const handSize = gameMode == GameModeType.Chaos ? 5 : 3;
-	const [ , setAppState ] = useSetAppState();
+	const [ setAppState ] = useSetAppState();
 	const board = useSharedValue(newEmptyBoard(boardLength));
 	const draggingPiece = useSharedValue<number | null>(null);
 	const possibleBoardDropSpots = useSharedValue<PossibleBoardSpots>(JS_emptyPossibleBoardSpots(boardLength));

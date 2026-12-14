@@ -13,6 +13,7 @@ const sources: Record<SoundName, number> = {
 };
 
 const players: Partial<Record<SoundName, AudioPlayer>> = {};
+let musicPlayer: AudioPlayer | null = null;
 let preloadPromise: Promise<void> | null = null;
 let audioModeConfigured = false;
 
@@ -39,9 +40,49 @@ export function preloadSounds(): Promise<void> {
 				// a missing sound must never break the game
 			}
 		}
+		// looping background music
+		try {
+			const asset = Asset.fromModule(require("../assets/sounds/music.wav"));
+			await asset.downloadAsync();
+			const uri = asset.localUri ?? asset.uri;
+			if (uri) {
+				musicPlayer = createAudioPlayer({ uri });
+				musicPlayer.loop = true;
+				musicPlayer.volume = 0.25;
+			}
+		} catch {
+			// music is optional
+		}
 	})();
 
 	return preloadPromise;
+}
+
+// Starts or stops the background music to match the current setting.
+export function syncMusic(): void {
+	if (musicPlayer == null) return;
+	try {
+		if (getSettings().musicEnabled) {
+			musicPlayer.play();
+		} else {
+			musicPlayer.pause();
+		}
+	} catch {
+		// ignore web autoplay restrictions
+	}
+}
+
+export function pauseMusic(): void {
+	try {
+		musicPlayer?.pause();
+	} catch {}
+}
+
+export function resumeMusic(): void {
+	if (!getSettings().musicEnabled) return;
+	try {
+		musicPlayer?.play();
+	} catch {}
 }
 
 // Fire-and-forget: audio must never crash or block the game.

@@ -19,7 +19,8 @@ import { PieceParticle } from "@/components/PieceParticle";
 import { Background } from "@/components/Background";
 import { ErrorBoundary, ErrorScreen } from "@/components/ErrorBoundary";
 import { loadSettings } from "@/constants/Settings";
-import { preloadSounds } from "@/constants/Sound";
+import { pauseMusic, preloadSounds, resumeMusic, syncMusic } from "@/constants/Sound";
+import { AppState } from "react-native";
 import { useEffect, useState } from "react";
 
 configureReanimatedLogger({
@@ -40,7 +41,15 @@ export default function App() {
 
 	useEffect(() => {
 		loadSettings();
-		preloadSounds();
+		preloadSounds().then(syncMusic);
+		const subscription = AppState.addEventListener("change", (state) => {
+			if (state === "active") {
+				resumeMusic();
+			} else {
+				pauseMusic();
+			}
+		});
+		return () => subscription.remove();
 	}, []);
 
 	useEffect(() => {

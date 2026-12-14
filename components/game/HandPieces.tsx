@@ -1,8 +1,8 @@
-import { DRAG_JUMP_LENGTH, GRID_BLOCK_SIZE, HAND_BLOCK_SIZE } from "@/constants/Board";
+import { BLOCK_BORDER_WIDTH, DRAG_JUMP_LENGTH, GRID_BLOCK_SIZE, HAND_BLOCK_SIZE_MAX } from "@/constants/Board";
 import { Hand } from "@/constants/Hand";
 import { createFilledBlockStyle } from "@/constants/Piece";
 import { SharedPoint, useDraggable } from "@mgcrea/react-native-dnd";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { SharedValue, runOnJS, useAnimatedReaction, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
 
 interface HandProps {
@@ -10,7 +10,13 @@ interface HandProps {
 }
 
 export default function HandPieces({ hand }: HandProps) {
+	const { width: windowWidth } = useWindowDimensions();
 	const handSize = hand.value.length;
+	// as large as possible per slot, while keeping the whole hand on a single row
+	const handBlockSize = Math.max(10, Math.min(
+		HAND_BLOCK_SIZE_MAX,
+		Math.floor((windowWidth - 24) / (5 * Math.max(1, handSize))),
+	));
 	const handPieces = [];
 	for (let i = 0; i < handSize; i++) {
 		// we'll make a 5x5 grid to store the piece data to come
@@ -40,7 +46,7 @@ export default function HandPieces({ hand }: HandProps) {
 							left: x * GRID_BLOCK_SIZE,
 							width: GRID_BLOCK_SIZE,
 							height: GRID_BLOCK_SIZE,
-							...createFilledBlockStyle(piece.color),
+							...createFilledBlockStyle(piece.color, BLOCK_BORDER_WIDTH),
 							opacity: 1
 						}
 					}
@@ -68,7 +74,7 @@ export default function HandPieces({ hand }: HandProps) {
 							translateY: 0
 						},
 						{
-							scale: HAND_BLOCK_SIZE / GRID_BLOCK_SIZE
+							scale: handBlockSize / GRID_BLOCK_SIZE
 						}
 					]
 				}
@@ -98,7 +104,7 @@ export default function HandPieces({ hand }: HandProps) {
 								: 0,
 					},
 					{
-						scale: dragging ? 1 : HAND_BLOCK_SIZE / GRID_BLOCK_SIZE
+						scale: dragging ? 1 : handBlockSize / GRID_BLOCK_SIZE
 					},
 				]
 			};
@@ -107,7 +113,7 @@ export default function HandPieces({ hand }: HandProps) {
 		};
 
 		handPieces.push(
-			<View key={"v" + i} style={styles.piece}>
+			<View key={"v" + i} style={[styles.piece, { width: handBlockSize * 5, height: handBlockSize * 5 }]}>
 				<PieceDraggable id={id} key={`${i}`} createStyle={animatedStyle} hand={hand}>
 					{pieceBlocks}
 				</PieceDraggable>
@@ -115,7 +121,7 @@ export default function HandPieces({ hand }: HandProps) {
 		)
 	}
 
-	return <View style={styles.hand}>{handPieces}</View>
+	return <View style={[styles.hand, { height: handBlockSize * 6, maxHeight: handBlockSize * 10 }]}>{handPieces}</View>
 }
 
 interface PieceDraggableProps {
@@ -179,15 +185,10 @@ const styles = StyleSheet.create({
 		position: 'relative',
 		marginTop: 24,
 		maxWidth: '100%',
-		maxHeight: HAND_BLOCK_SIZE * 5 * 2,
-		height: HAND_BLOCK_SIZE * 6,
 		flexWrap: 'wrap',
 		alignSelf: 'center',
-		flex: 1,
 	},
 	piece: {
-		width: HAND_BLOCK_SIZE * 5,
-		height: HAND_BLOCK_SIZE * 5,
 		position: 'relative',
 		justifyContent: 'center',
 		alignItems: 'center'

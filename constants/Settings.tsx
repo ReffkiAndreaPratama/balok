@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 
 export interface Settings {
 	soundEnabled: boolean;
+	musicEnabled: boolean;
 	hapticsEnabled: boolean;
 }
 
@@ -10,6 +11,7 @@ const SETTINGS_KEY = "SETTINGS_V1";
 
 const defaultSettings: Settings = {
 	soundEnabled: true,
+	musicEnabled: true,
 	hapticsEnabled: true,
 };
 

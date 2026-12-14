@@ -18,10 +18,13 @@ export const GRID_BLOCK_SIZE = Math.max(
   ),
 );
 // The hand must fit 5 pieces in one row (the largest hand).
+export const HAND_BLOCK_SIZE_MAX = 22;
 export const HAND_BLOCK_SIZE = Math.max(
   10,
-  Math.min(22, Math.floor((WINDOW_WIDTH - 20) / 25)),
+  Math.min(HAND_BLOCK_SIZE_MAX, Math.floor((WINDOW_WIDTH - 20) / 25)),
 );
+// thick bevel borders look wrong on small screens, so they scale with the grid
+export const BLOCK_BORDER_WIDTH = Math.max(2, Math.round(GRID_BLOCK_SIZE * 0.15));
 export const HITBOX_SIZE = Math.max(8, Math.round(GRID_BLOCK_SIZE * 0.26));
 export const DRAG_JUMP_LENGTH = Math.round(GRID_BLOCK_SIZE * 2.5);
 

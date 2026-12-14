@@ -1,4 +1,5 @@
 import {
+	BLOCK_BORDER_WIDTH,
 	Board,
 	BoardBlockType,
 	forEachBoardBlock,
@@ -90,7 +91,7 @@ function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any 
         
         if (block.blockType == BoardBlockType.EMPTY && loadBlockFlash.value != 0) {
             return {
-                ...createFilledBlockStyle(block.color),
+                ...createFilledBlockStyle(block.color, BLOCK_BORDER_WIDTH),
                 opacity: Math.min(1, loadBlockFlash.value * 10),
             };
         }
@@ -99,7 +100,7 @@ function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any 
             let progress = placedBlockFall.value;
 			progress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);// easeOutCirc
             return {
-                ...createFilledBlockStyle(block.color),
+                ...createFilledBlockStyle(block.color, BLOCK_BORDER_WIDTH),
                 opacity: 1 - progress,
                 transform: [
                     { scale: 1 - progress },
@@ -119,7 +120,7 @@ function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any 
         let style: any = createEmptyBlockStyle();
         if (block.blockType == BoardBlockType.FILLED || block.blockType == BoardBlockType.HOVERED) {
             style = {
-                ...createFilledBlockStyle(block.color),
+                ...createFilledBlockStyle(block.color, BLOCK_BORDER_WIDTH),
                 opacity: block.blockType == BoardBlockType.HOVERED ? 0.3 : 1,
             };
         } else if (block.blockType == BoardBlockType.HOVERED_BREAK_EMPTY || block.blockType == BoardBlockType.HOVERED_BREAK_FILLED) {
@@ -128,7 +129,7 @@ function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any 
                     ? block.color
                     : block.hoveredBreakColor;
             style = {
-                ...createFilledBlockStyle(blockColor),
+                ...createFilledBlockStyle(blockColor, BLOCK_BORDER_WIDTH),
                 ...(Platform.OS === 'web'
                     ? { boxShadow: '0px 0px 30px ' + colorToHex(blockColor) }
                     : { shadowColor: colorToHex(blockColor), shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9, shadowRadius: 15, elevation: 8 })

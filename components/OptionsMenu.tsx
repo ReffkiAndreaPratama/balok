@@ -1,5 +1,6 @@
 import { cssColors } from "@/constants/Color";
 import { updateSettings, useSettings } from "@/constants/Settings";
+import { syncMusic } from "@/constants/Sound";
 import { clearHighScores } from "@/constants/Storage";
 import { MenuStateType, useAppState } from "@/hooks/useAppState";
 import { useState } from "react";
@@ -21,6 +22,18 @@ export default function OptionsMenu() {
 				value={settings.soundEnabled}
 				onValueChange={(value) => updateSettings({ soundEnabled: value })}
 				trackColor={{ false: '#333333', true: '#00C8B4' }}
+				thumbColor={'white'}
+			/>
+		</SettingRow>
+
+		<SettingRow title="Music" description="Background chiptune loop">
+			<Switch
+				value={settings.musicEnabled}
+				onValueChange={(value) => {
+					updateSettings({ musicEnabled: value });
+					syncMusic();
+				}}
+				trackColor={{ false: '#333333', true: '#9B59FF' }}
 				thumbColor={'white'}
 			/>
 		</SettingRow>
