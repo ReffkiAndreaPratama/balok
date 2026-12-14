@@ -1,6 +1,6 @@
 import { useAtom, useSetAtom } from "jotai";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Pressable, Platform, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Animated, { BounceInUp, Easing, FadeIn, interpolateColor, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { MenuStateType, useSetAppState } from "@/hooks/useAppState";
 import { cssColors } from "@/constants/Color";
@@ -36,7 +36,12 @@ function BalokLogo({blockSize, style}: {blockSize: number, style: ViewStyle}) {
 	const nTop = blockSize * 80/30
 	const nLeft = blockSize * 50/30
 	return <View style={[{width: blockSize * 4 + nLeft, height: blockSize * 4 + nTop}, style]}>
-		<PieceView style={{boxShadow: '5px 5px 50px #000000', backgroundColor: 'rgba(0, 0, 0, 0.6)'}} piece={logoBPiece} blockSize={blockSize}></PieceView>
+		<PieceView style={{
+			...(Platform.OS === 'web'
+				? { boxShadow: '5px 5px 50px #000000' }
+				: { shadowColor: '#000000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.8, shadowRadius: 25, elevation: 10 }),
+			backgroundColor: 'rgba(0, 0, 0, 0.6)'
+		}} piece={logoBPiece} blockSize={blockSize}></PieceView>
 		<PieceView style={{transform: [{ translateX: nLeft }, { translateY: nTop }], position: 'absolute', zIndex: -1}} piece={logoNPiece} blockSize={blockSize}></PieceView>
 	</View>
 }

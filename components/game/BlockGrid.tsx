@@ -15,7 +15,7 @@ import {
 } from "@/constants/Piece";
 import { useDroppable } from "@mgcrea/react-native-dnd";
 import { useEffect } from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
 	SharedValue,
 	runOnJS,
@@ -129,7 +129,9 @@ function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any 
                     : block.hoveredBreakColor;
             style = {
                 ...createFilledBlockStyle(blockColor),
-                boxShadow: '0px 0px 30px ' + colorToHex(blockColor)
+                ...(Platform.OS === 'web'
+                    ? { boxShadow: '0px 0px 30px ' + colorToHex(blockColor) }
+                    : { shadowColor: colorToHex(blockColor), shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9, shadowRadius: 15, elevation: 8 })
             };
         }
 

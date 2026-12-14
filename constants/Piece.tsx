@@ -338,7 +338,6 @@ export function createFilledBlockStyle(color: Color, borderWidth: number = 7): o
 		...getBorderColors(color),
 		borderWidth: borderWidth,
 		boxSizing: 'border-box',
-		boxShadow: 'none',
 		shadowOpacity: 0,
 	}
 }
@@ -357,7 +356,7 @@ export function createEmptyBlockStyle(): object {
 		borderWidth: 0.25,
 		borderRadius: 0,
 		boxSizing: 'border-box',
-		boxShadow: 'none',
+		boxShadow: undefined,
 		shadowOpacity: 0,
 	}
 }

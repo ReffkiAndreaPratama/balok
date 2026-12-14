@@ -19,6 +19,7 @@ import { PieceParticle } from "@/components/PieceParticle";
 import { Background } from "@/components/Background";
 import { ErrorBoundary, ErrorScreen } from "@/components/ErrorBoundary";
 import { loadSettings } from "@/constants/Settings";
+import { preloadSounds } from "@/constants/Sound";
 import { useEffect, useState } from "react";
 
 configureReanimatedLogger({
@@ -39,6 +40,7 @@ export default function App() {
 
 	useEffect(() => {
 		loadSettings();
+		preloadSounds();
 	}, []);
 
 	useEffect(() => {
