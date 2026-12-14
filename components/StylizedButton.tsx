@@ -1,11 +1,16 @@
 import { Pressable, StyleSheet, Text } from "react-native";
+import { playSound } from "@/constants/Sound";
 
 
 export default function StylizedButton({text, onClick, backgroundColor, centered, borderColor}: {text: string, onClick?: () => void, backgroundColor: string, centered?: boolean, borderColor?: string}) {
     if (centered == undefined) {
         centered = true;
     }
-    return <Pressable onPress={onClick} style={[styles.stylizedButton, {
+    const handlePress = () => {
+        playSound('click');
+        onClick?.();
+    };
+    return <Pressable onPress={handlePress} style={[styles.stylizedButton, {
             backgroundColor, alignSelf: 
             centered ? 'center' : 'flex-start', 
             borderWidth: 2, 

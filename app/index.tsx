@@ -17,6 +17,9 @@ import MainMenu from "@/components/MainMenu";
 import HighScores from "@/components/HighScoresMenu";
 import { PieceParticle } from "@/components/PieceParticle";
 import { Background } from "@/components/Background";
+import { ErrorBoundary, ErrorScreen } from "@/components/ErrorBoundary";
+import { loadSettings } from "@/constants/Settings";
+import { useEffect, useState } from "react";
 
 configureReanimatedLogger({
 	level: ReanimatedLogLevel.warn,
@@ -32,6 +35,25 @@ export default function App() {
 	});
 
 	const [ appState ] = useAppState();
+	const [ globalError, setGlobalError ] = useState<string | null>(null);
+
+	useEffect(() => {
+		loadSettings();
+	}, []);
+
+	useEffect(() => {
+		const errorUtils = (global as any).ErrorUtils;
+		const previousHandler = errorUtils?.getGlobalHandler?.();
+		errorUtils?.setGlobalHandler?.((error: Error, isFatal?: boolean) => {
+			setGlobalError(
+				`${String(error?.name)}: ${String(error?.message)}\n\n${String(error?.stack ?? "").slice(0, 3000)}`,
+			);
+			previousHandler?.(error, isFatal);
+		});
+		return () => {
+			if (previousHandler) errorUtils?.setGlobalHandler?.(previousHandler);
+		};
+	}, []);
 
 	if (!loaded) return null;
 
@@ -40,15 +62,20 @@ export default function App() {
 	
 	return (
 		<Animated.View entering={FadeIn} exiting={FadeOut} style={styles.container}>
-			<Background />
-			{[...Array(25)].map((_, i) => (
-				<PieceParticle key={`particle${i}`} />
-			))}
+			<ErrorBoundary label="app">
+				{globalError && <ErrorScreen title="GLOBAL ERROR" body={globalError} />}
+				{!globalError && <>
+					<Background />
+					{[...Array(25)].map((_, i) => (
+						<PieceParticle key={`particle${i}`} />
+					))}
 
-			{ (appState.containsState(MenuStateType.MENU) && !gameMode) && <MainMenu></MainMenu> }
-			{ gameMode && <Game gameMode={gameMode}></Game> }
-			{ appState.containsState(MenuStateType.OPTIONS) && <OptionsMenu></OptionsMenu> }
-			{ appState.containsState(MenuStateType.HIGH_SCORES) && <HighScores></HighScores>}
+					{ (appState.containsState(MenuStateType.MENU) && !gameMode) && <MainMenu></MainMenu> }
+					{ gameMode && <Game gameMode={gameMode}></Game> }
+					{ appState.containsState(MenuStateType.OPTIONS) && <OptionsMenu></OptionsMenu> }
+					{ appState.containsState(MenuStateType.HIGH_SCORES) && <HighScores></HighScores>}
+				</>}
+			</ErrorBoundary>
 		</Animated.View>
 	);
 }

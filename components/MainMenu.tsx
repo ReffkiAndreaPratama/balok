@@ -7,6 +7,7 @@ import { cssColors } from "@/constants/Color";
 import { GameModeType } from '@/hooks/useAppState';
 import HighScores from "./HighScoresMenu";
 import { PieceData } from "@/constants/Piece";
+import { playSound } from "@/constants/Sound";
 import { PieceView } from "./PieceView";
 
 const logoBPiece: PieceData = {
@@ -166,6 +167,7 @@ function MainButton({
 	}, []);
 
 	const onPress = () => {
+		playSound('click');
 		scale.value = withSequence(withTiming(1.25, { duration: 200 }), withTiming(1, { duration: 200 }));
 		if (onClick)
 			onClick();

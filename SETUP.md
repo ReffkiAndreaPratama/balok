@@ -14,8 +14,12 @@ basis kode bisa jalan di **Android**, iOS, dan web.
 - **Game over & restart** - run berakhir saat tidak ada piece di hand
   yang muat di papan (atau waktu habis di Rush), lalu muncul overlay
   skor akhir dengan tombol main lagi / menu.
+- **Sound effect orisinal** - blok ditaruh, baris pecah, bom meledak, dan
+  game over. Semua WAV disintesis sendiri oleh `scripts/generate-sounds.js`
+  (bebas lisensi, offline).
+- **Menu Options** - toggle sound & vibration, hapus high score, info versi.
 - **Palet warna sendiri** - teal, coral, violet, amber, sky, dan pink.
-- Nama & identitas "balok!".
+- Nama & identitas "balok!" dengan kredit TamaPixel.
 
 ## Menjalankan
 
@@ -75,10 +79,13 @@ eas build -p android
 | `components/game/GameHud.tsx` | Skor, combo bar, timer Rush |
 | `components/game/GameOverOverlay.tsx` | Overlay skor akhir + tombol restart |
 | `constants/Piece.tsx` | Definisi bentuk potongan (termasuk bom) |
-| `constants/Board.tsx` | Ukuran & aturan papan, ledakan bom |
+| `constants/Board.tsx` | Ukuran & aturan papan, ledakan bom, skala responsif |
 | `constants/Hand.tsx` | Hand, deteksi "tidak ada langkah tersisa" |
 | `constants/Color.tsx` | Palet warna |
+| `constants/Settings.tsx` | Pengaturan sound & vibration (persisten) |
+| `constants/Sound.tsx` | Pemutar sound effect (expo-audio) |
 | `constants/Storage.tsx` | Penyimpanan skor lokal |
+| `scripts/generate-sounds.js` | Generator WAV sound effect |
 
 ## Ide pengembangan lanjutan
 

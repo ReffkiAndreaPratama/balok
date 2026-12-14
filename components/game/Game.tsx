@@ -13,6 +13,8 @@ import HandPieces from '@/components/game/HandPieces';
 import { GameModeType, MenuStateType, useSetAppState } from '@/hooks/useAppState';
 import { createHighScore, HighScoreId, updateHighScore } from '@/constants/Storage';
 import { GameOverOverlay } from '@/components/game/GameOverOverlay';
+import { playSound } from '@/constants/Sound';
+import { getSettings } from '@/constants/Settings';
 
 const RUSH_SECONDS = 60;
 
@@ -47,6 +49,7 @@ function decodeDndId(id: string): XYPoint {
 }
 
 function impactAsyncHelper(style: Haptics.ImpactFeedbackStyle) {
+	if (!getSettings().hapticsEnabled) return;
 	Haptics.impactAsync(style);
 }
 
@@ -83,6 +86,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 	}, [scoreStorageId]);
 
 	const handleGameOver = (finalScore: number, reason: 'time' | 'moves') => {
+		playSound('gameover');
 		setGameOver({
 			title: reason == 'time' ? 'TIME UP!' : 'GAME OVER',
 			score: finalScore,
@@ -160,6 +164,12 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 			if (piece.special === 'bomb') {
 				const destroyed = explodeBomb(newBoard, piece, dropX, dropY);
 				score.value += 25 + destroyed * 5;
+			}
+			runOnJS(playSound)('place');
+			if (piece.special === 'bomb') {
+				runOnJS(playSound)('bomb');
+			} else if (linesBroken > 0) {
+				runOnJS(playSound)('clear');
 			}
 			if (scoreStorageId.value != undefined)
 				runOnJS(updateHighScore)(scoreStorageId.value, {score: score.value, date: new Date().getTime(), type: gameMode});

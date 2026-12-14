@@ -55,3 +55,8 @@ export async function createHighScore(score: HighScore): Promise<HighScoreId> {
     AsyncStorage.setItem(id, JSON.stringify(score));
     return id;
 }
+
+export async function clearHighScores(): Promise<void> {
+    const keys = await getHighScoreKeys();
+    await AsyncStorage.multiRemove([...keys, highScoresKey]);
+}

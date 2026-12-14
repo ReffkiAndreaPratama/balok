@@ -9,7 +9,9 @@ Block puzzle 8x8 bergaya Block Blast, dikembangkan dari
 - **Mode Rush ⏱** - 60 detik mengejar skor
 - **Piece bom** 🟠 - meledakkan area 3x3 dan memberi bonus skor
 - **Game over** saat tidak ada piece yang muat + overlay restart
+- **Sound effect** orisinal (blok, garis, bom, game over) + toggle di Options
 - Combo multiplier, high score per mode, haptics di Android/iOS
+- Layout responsif untuk HP kecil sampai tablet
 - Jalan di Android, iOS, dan web (React Native + Expo)
 
 ## Menjalankan
