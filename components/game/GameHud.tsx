@@ -39,7 +39,7 @@ export function StatsGameHud({ score, combo, lastBrokenLine, hand, timeLeft }: G
 				<Text style={{
 					color: 'white',
 					fontFamily: 'Silkscreen',
-					fontSize: 50,
+					fontSize: 44,
 					fontWeight: '100',
 					textShadowColor: 'rgb(0, 0, 0)',
 					textShadowOffset: { width: 3, height: 3 },
@@ -148,56 +148,63 @@ function SettingsButton() {
 
 const styles = StyleSheet.create({
 	settingsButton: {
-		width: 50,
-		height: 50,
-		borderRadius: 18,
+		width: 44,
+		height: 44,
+		borderRadius: 14,
 		backgroundColor: 'rgba(20, 20, 20, 0.8)',
 		justifyContent: 'center',
 		alignItems: 'center',
 		position: 'absolute',
 		alignSelf: 'flex-end',
 		zIndex: 1000,
-		top: 50,
-		right: 50
+		top: 24,
+		right: 20
 	},
 	settingsEmoji: {
 		color: 'white',
-		fontSize: 30
+		fontSize: 22
 	},
 	highScoreLabel: {
 		color: 'rgb(240, 175, 12)',
 		fontFamily: 'Silkscreen',
-		fontSize: 35,
+		fontSize: 22,
 		fontWeight: '100',
 		position: 'absolute',
-		top: 50,
-		left: 50
+		top: 32,
+		left: 20,
+		backgroundColor: 'rgba(20, 20, 20, 0.8)',
+		paddingHorizontal: 10,
+		paddingVertical: 4,
+		borderRadius: 12,
+		overflow: 'hidden'
 	},
 	hudContainer: {
 		width: '100%',
-		height: 120,
+		height: 106,
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
 	scoreContainer: {
 		width: '100%',
-		height: 54,
+		height: 46,
 		justifyContent: 'center',
 		alignItems: 'center',
-		marginTop: 14,
-		marginBottom: 14,
+		marginTop: 10,
+		marginBottom: 8,
 	},
 	comboBarParent: {
-		width: '100%',
-		height: 16,
+		width: '86%',
+		height: 12,
 		borderWidth: 2,
-		borderRadius: 10,
-		borderColor: 'gray',
+		borderRadius: 8,
+		borderColor: 'rgb(70, 70, 70)',
+		backgroundColor: 'rgba(0, 0, 0, 0.5)',
 		zIndex: 100,
+		overflow: 'hidden'
 	},
 	comboBar: {
-		height: 12,
-		borderRadius: 10,
+		height: 8,
+		borderRadius: 8,
 		backgroundColor: 'blue',
 		zIndex: 99,
 		position: 'absolute'

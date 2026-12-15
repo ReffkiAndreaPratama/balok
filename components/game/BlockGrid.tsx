@@ -2,28 +2,26 @@ import {
 	BLOCK_BORDER_WIDTH,
 	Board,
 	BoardBlockType,
-	forEachBoardBlock,
 	GRID_BLOCK_SIZE,
 	HITBOX_SIZE,
 	PossibleBoardSpots,
+	forEachBoardBlock,
 } from "@/constants/Board";
 import { colorToHex } from "@/constants/Color";
 import { Hand } from "@/constants/Hand";
-import { randomWithRange } from "@/constants/Math";
 import {
 	createEmptyBlockStyle,
 	createFilledBlockStyle,
 } from "@/constants/Piece";
 import { useDroppable } from "@mgcrea/react-native-dnd";
-import { useEffect } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, StyleSheet } from "react-native";
 import Animated, {
 	SharedValue,
 	runOnJS,
 	useAnimatedReaction,
 	useAnimatedStyle,
 	useSharedValue,
-	withDelay,
 	withSequence,
 	withTiming,
 } from "react-native-reanimated";
@@ -31,162 +29,78 @@ import Animated, {
 interface BlockGridProps {
 	board: SharedValue<Board>;
 	possibleBoardDropSpots: SharedValue<PossibleBoardSpots>;
-	hand: SharedValue<Hand>
-	draggingPiece: SharedValue<number | null>
-}
-
-function encodeDndId(x: number, y: number): string {
-	return `${x},${y}`;
-}
-
-function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any {
-    const boardSize = board.value.length;
-    const loadBlockFlash = useSharedValue(0);
-    const placedBlockFall = useSharedValue(0);
-    const placedBlockDirectionX = useSharedValue(0);
-    const placedBlockDirectionY = useSharedValue(0);
-    const placedBlockRotation = useSharedValue(0);
-
-    useAnimatedReaction(() => {
-        return board.value[y][x].blockType
-    }, (cur, prev) => {
-        if (cur == BoardBlockType.EMPTY && (prev == BoardBlockType.FILLED || prev == BoardBlockType.HOVERED_BREAK_EMPTY || prev == BoardBlockType.HOVERED_BREAK_FILLED)) {
-            const angle = Math.random() * Math.PI * 2;
-            const distance = 200;
-            const rotation = (Math.random() - 0.5) * Math.PI * 2;
-            
-            placedBlockDirectionX.value = Math.cos(angle) * distance;
-            placedBlockDirectionY.value = Math.sin(angle) * distance;
-            placedBlockRotation.value = rotation;
-            
-            placedBlockFall.value = withTiming(1, { 
-                duration: 500 
-            }, (finished) => {
-                'worklet';
-                if (finished) {
-                    placedBlockFall.value = 0;
-                }
-            });
-        }
-    });
-
-    useEffect(() => {
-        if (board.value[y][x].blockType != BoardBlockType.EMPTY) 
-            return;
-        const step = 70;
-        const upwardDelay = (boardSize - 1 - y) * step;
-        const downwardDelay = 2 * y * step;
-        
-        loadBlockFlash.value = withDelay(
-            upwardDelay,
-            withSequence(
-                withTiming(1, { duration: step }),
-                withDelay(downwardDelay, withTiming(0, { duration: step }))
-            )
-		);
-    }, [board.value[y][x].blockType]);
-
-    const animatedStyle = useAnimatedStyle(() => {
-        const block = board.value[y][x];
-        
-        if (block.blockType == BoardBlockType.EMPTY && loadBlockFlash.value != 0) {
-            return {
-                ...createFilledBlockStyle(block.color, BLOCK_BORDER_WIDTH),
-                opacity: Math.min(1, loadBlockFlash.value * 10),
-            };
-        }
-
-        if (placedBlockFall.value > 0) {
-            let progress = placedBlockFall.value;
-			progress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);// easeOutCirc
-            return {
-                ...createFilledBlockStyle(block.color, BLOCK_BORDER_WIDTH),
-                opacity: 1 - progress,
-                transform: [
-                    { scale: 1 - progress },
-                    { 
-                        translateX: placedBlockDirectionX.value * progress 
-                    },
-                    { 
-                        translateY: placedBlockDirectionY.value * progress 
-                    },
-                    { 
-                        rotate: `${placedBlockRotation.value * progress}rad` 
-                    }
-                ]
-            }
-        }
-
-        let style: any = createEmptyBlockStyle();
-        if (block.blockType == BoardBlockType.FILLED || block.blockType == BoardBlockType.HOVERED) {
-            style = {
-                ...createFilledBlockStyle(block.color, BLOCK_BORDER_WIDTH),
-                opacity: block.blockType == BoardBlockType.HOVERED ? 0.3 : 1,
-            };
-        } else if (block.blockType == BoardBlockType.HOVERED_BREAK_EMPTY || block.blockType == BoardBlockType.HOVERED_BREAK_FILLED) {
-            const blockColor =
-                block.blockType == BoardBlockType.HOVERED_BREAK_EMPTY
-                    ? block.color
-                    : block.hoveredBreakColor;
-            style = {
-                ...createFilledBlockStyle(blockColor, BLOCK_BORDER_WIDTH),
-                ...(Platform.OS === 'web'
-                    ? { boxShadow: '0px 0px 30px ' + colorToHex(blockColor) }
-                    : { shadowColor: colorToHex(blockColor), shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9, shadowRadius: 15, elevation: 8 })
-            };
-        }
-
-        return {...style, transform: []};
-    });
-    
-    return animatedStyle;
+	hand: SharedValue<Hand>;
+	draggingPiece: SharedValue<number | null>;
+	breakPulse: SharedValue<number>;
 }
 
 export default function BlockGrid({
 	board,
 	possibleBoardDropSpots,
 	draggingPiece,
-	hand
+	hand,
+	breakPulse,
 }: BlockGridProps) {
-	const blockElements: any[] = [];
 	const boardLength = board.value.length;
-	forEachBoardBlock(board.value, (_block, x, y) => {
-		const blockStyle = createBlockStyle(x, y, board);
-		const blockPositionStyle = {
-			position: "absolute",
-			top: y * GRID_BLOCK_SIZE,
-			left: x * GRID_BLOCK_SIZE,
-		};
+	const [isDragging, setIsDragging] = useState(false);
+	const introFlash = useSharedValue(0);
+	const breakFlash = useSharedValue(0);
 
+	// droppable hitboxes are only mounted while a piece is being dragged,
+	// which keeps the idle game screen cheap to render
+	useAnimatedReaction(
+		() => draggingPiece.value != null,
+		(current) => runOnJS(setIsDragging)(current),
+	);
+
+	// single board-level flash when lines are cleared
+	useAnimatedReaction(
+		() => breakPulse.value,
+		(current, previous) => {
+			if (previous != null && current != previous) {
+				breakFlash.value = withSequence(
+					withTiming(1, { duration: 80 }),
+					withTiming(0, { duration: 380 }),
+				);
+			}
+		},
+	);
+
+	useEffect(() => {
+		introFlash.value = withSequence(
+			withTiming(1, { duration: 450 }),
+			withTiming(0, { duration: 700 }),
+		);
+	}, []);
+
+	const gridStyle = useAnimatedStyle(() => {
+		return {
+			borderColor:
+				draggingPiece.value == null
+					? "white"
+					: colorToHex(hand.value[draggingPiece.value!]!.color),
+			transform: [{ scale: 1 + breakFlash.value * 0.03 }],
+		};
+	});
+
+	const introFlashStyle = useAnimatedStyle(() => {
+		return { opacity: introFlash.value * 0.18 };
+	});
+
+	const blockElements: any[] = [];
+	forEachBoardBlock(board.value, (_block, x, y) => {
 		blockElements.push(
-			<Animated.View
-				key={`av${x},${y}`}
-				style={[styles.emptyBlock, blockPositionStyle as any, blockStyle]}
-			>
-				<BlockDroppable
-					x={x}
-					y={y}
-					style={styles.hitbox}
-					possibleBoardDropSpots={possibleBoardDropSpots}
-				></BlockDroppable>
-			</Animated.View>
+			<BoardCell
+				key={`c${x},${y}`}
+				x={x}
+				y={y}
+				board={board}
+				possibleBoardDropSpots={possibleBoardDropSpots}
+				isDragging={isDragging}
+			/>,
 		);
 	});
-	
-	const gridStyle = useAnimatedStyle(() => {
-		let style: any;
-		if (draggingPiece.value == null) {
-			style = {
-				borderColor: 'white'
-			}
-		} else {
-			style = {
-				borderColor: colorToHex(hand.value[draggingPiece.value!]!.color)
-			}
-		}
-		return style;
-	});
-	
+
 	return (
 		<Animated.View
 			style={[
@@ -195,10 +109,86 @@ export default function BlockGrid({
 					width: GRID_BLOCK_SIZE * boardLength + 6,
 					height: GRID_BLOCK_SIZE * boardLength + 6,
 				},
-				gridStyle
+				gridStyle,
 			]}
 		>
 			{blockElements}
+			<Animated.View
+				pointerEvents="none"
+				style={[styles.introFlash, introFlashStyle]}
+			/>
+		</Animated.View>
+	);
+}
+
+interface BoardCellProps {
+	x: number;
+	y: number;
+	board: SharedValue<Board>;
+	possibleBoardDropSpots: SharedValue<PossibleBoardSpots>;
+	isDragging: boolean;
+}
+
+function BoardCell({
+	x,
+	y,
+	board,
+	possibleBoardDropSpots,
+	isDragging,
+}: BoardCellProps) {
+	const animatedStyle = useAnimatedStyle(() => {
+		const block = board.value[y][x];
+
+		let style: any = createEmptyBlockStyle();
+		if (
+			block.blockType == BoardBlockType.FILLED ||
+			block.blockType == BoardBlockType.HOVERED
+		) {
+			style = {
+				...createFilledBlockStyle(block.color, BLOCK_BORDER_WIDTH),
+				opacity: block.blockType == BoardBlockType.HOVERED ? 0.3 : 1,
+			};
+		} else if (
+			block.blockType == BoardBlockType.HOVERED_BREAK_EMPTY ||
+			block.blockType == BoardBlockType.HOVERED_BREAK_FILLED
+		) {
+			const blockColor =
+				block.blockType == BoardBlockType.HOVERED_BREAK_EMPTY
+					? block.color
+					: block.hoveredBreakColor;
+			style = {
+				...createFilledBlockStyle(blockColor, BLOCK_BORDER_WIDTH),
+				...(Platform.OS === "web"
+					? { boxShadow: "0px 0px 30px " + colorToHex(blockColor) }
+					: {
+							shadowColor: colorToHex(blockColor),
+							shadowOffset: { width: 0, height: 0 },
+							shadowOpacity: 0.9,
+							shadowRadius: 10,
+							elevation: 6,
+						}),
+			};
+		}
+
+		return { ...style, transform: [] };
+	});
+
+	return (
+		<Animated.View
+			style={[
+				styles.emptyBlock,
+				{ position: "absolute", top: y * GRID_BLOCK_SIZE, left: x * GRID_BLOCK_SIZE },
+				animatedStyle,
+			]}
+		>
+			{isDragging && (
+				<BlockDroppable
+					x={x}
+					y={y}
+					style={styles.hitbox}
+					possibleBoardDropSpots={possibleBoardDropSpots}
+				/>
+			)}
 		</Animated.View>
 	);
 }
@@ -220,15 +210,12 @@ function BlockDroppable({
 	...otherProps
 }: BlockDroppableProps) {
 	const id = `${x},${y}`;
-	const { props, activeId } = useDroppable({
-		id,
-	});
+	const { props } = useDroppable({ id });
 
 	// internally of react-native-dnd, the cache of this draggable's layout is only updated in onLayout
 	// reanimated styles/animated styles do not call onLayout
 	// because of above, react-native-dnd does not see width or height changes and collisions become off
 	// below is a very hacky fix
-
 	const updateLayout = () => {
 		// this is a weird solution, but pretty much there is a race condition with updating layout immediately
 		// after returning a style within useAnimatedStyle on the UI thread
@@ -277,13 +264,10 @@ const styles = StyleSheet.create({
 		margin: 0,
 		borderWidth: 1,
 		borderRadius: 0,
-		position: "absolute",
 		justifyContent: "center",
 		alignItems: "center",
 	},
 	grid: {
-		//width: GRID_BLOCK_SIZE * BOARD_LENGTH + 8,
-		//height: GRID_BLOCK_SIZE * BOARD_LENGTH + 8,
 		position: "relative",
 		backgroundColor: "rgba(0, 0, 0, 0.8)",
 		borderWidth: 3,
@@ -295,6 +279,11 @@ const styles = StyleSheet.create({
 		shadowRadius: 24,
 		shadowOffset: { width: 0, height: 0 },
 		elevation: 12,
+	},
+	introFlash: {
+		...StyleSheet.absoluteFillObject,
+		backgroundColor: "white",
+		borderRadius: 5,
 	},
 	hitbox: {
 		width: HITBOX_SIZE,

@@ -1,196 +1,167 @@
-import { BLOCK_BORDER_WIDTH, DRAG_JUMP_LENGTH, GRID_BLOCK_SIZE, HAND_BLOCK_SIZE_MAX } from "@/constants/Board";
+import {
+	BLOCK_BORDER_WIDTH,
+	DRAG_JUMP_LENGTH,
+	GRID_BLOCK_SIZE,
+	HAND_BLOCK_SIZE_MAX,
+} from "@/constants/Board";
 import { Hand } from "@/constants/Hand";
-import { createFilledBlockStyle } from "@/constants/Piece";
-import { SharedPoint, useDraggable } from "@mgcrea/react-native-dnd";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { SharedValue, runOnJS, useAnimatedReaction, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
+import { createFilledBlockStyle, PieceData } from "@/constants/Piece";
+import { useDraggable } from "@mgcrea/react-native-dnd";
+import { useEffect, useState } from "react";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated, {
+	SharedValue,
+	runOnJS,
+	useAnimatedReaction,
+	useAnimatedStyle,
+} from "react-native-reanimated";
 
 interface HandProps {
-	hand: SharedValue<Hand>
+	hand: SharedValue<Hand>;
 }
 
 export default function HandPieces({ hand }: HandProps) {
 	const { width: windowWidth } = useWindowDimensions();
-	const handSize = hand.value.length;
-	// as large as possible per slot, while keeping the whole hand on a single row
-	const handBlockSize = Math.max(10, Math.min(
-		HAND_BLOCK_SIZE_MAX,
-		Math.floor((windowWidth - 24) / (5 * Math.max(1, handSize))),
-	));
-	const handPieces = [];
-	for (let i = 0; i < handSize; i++) {
-		// we'll make a 5x5 grid to store the piece data to come
-		const pieceBlocks = [];
-		// create all blocks
-		for (let y = 0; y < 5; y++) {
-			for (let x = 0; x < 5; x++) {
-				const animatedStyle = useAnimatedStyle(() => {
-					const piece = hand.value[i];
-					if (piece == null) {
-						return {
-							// default
-							opacity: 0
-						};
-					}
-					const pieceHeight = piece.matrix.length;
-					const pieceWidth = piece.matrix[0].length;
+	// mirror the shared value into React state: the piece shapes only change
+	// a few times per move, so static blocks are much cheaper than one
+	// animated style per block (25 per piece!)
+	const [handState, setHandState] = useState<Hand>(() => [...hand.value]);
 
-					let style = {};
-					if (x > pieceWidth - 1 || y > pieceHeight - 1 || piece.matrix[y][x] == 0) {
-						style = {
-							opacity: 0
-						}
-					} else {
-						style = {
+	useAnimatedReaction(
+		() => hand.value,
+		(current) => runOnJS(setHandState)(current),
+	);
+
+	const handSize = handState.length;
+	// as large as possible per slot, while keeping the whole hand on a single row
+	const handBlockSize = Math.max(
+		10,
+		Math.min(
+			HAND_BLOCK_SIZE_MAX,
+			Math.floor((windowWidth - 24) / (5 * Math.max(1, handSize))),
+		),
+	);
+	const slotSize = handBlockSize * 5;
+
+	return (
+		<View style={styles.hand}>
+			{handState.map((piece, index) => (
+				<View
+					key={`slot${index}`}
+					style={[styles.slot, { width: slotSize, height: slotSize }]}
+				>
+					{piece != null && (
+						<PieceDraggable
+							id={String(index)}
+							handBlockSize={handBlockSize}
+							pieceWidth={piece.matrix[0].length}
+							pieceHeight={piece.matrix.length}
+							pieceKey={`${piece.matrix.length}x${piece.matrix[0].length}`}
+						>
+							{renderBlocks(piece)}
+						</PieceDraggable>
+					)}
+				</View>
+			))}
+		</View>
+	);
+}
+
+function renderBlocks(piece: PieceData) {
+	const blocks = [];
+	for (let y = 0; y < piece.matrix.length; y++) {
+		for (let x = 0; x < piece.matrix[0].length; x++) {
+			if (piece.matrix[y][x] != 1) continue;
+			blocks.push(
+				<View
+					key={`b${x},${y}`}
+					style={[
+						styles.block,
+						{
 							top: y * GRID_BLOCK_SIZE,
 							left: x * GRID_BLOCK_SIZE,
 							width: GRID_BLOCK_SIZE,
 							height: GRID_BLOCK_SIZE,
-							...createFilledBlockStyle(piece.color, BLOCK_BORDER_WIDTH),
-							opacity: 1
-						}
-					}
-
-					return style;
-				})
-				pieceBlocks.push(<Animated.View key={`p${x},${y}`} style={[styles.emptyBlock, animatedStyle]}></Animated.View>)
-			}
+						},
+						createFilledBlockStyle(piece.color, BLOCK_BORDER_WIDTH),
+					]}
+				/>,
+			);
 		}
-
-		const id = String(i)
-
-		// style of the piece div
-		const animatedStyle = (sleeping: boolean, dragging: boolean, acting: boolean, offset: SharedPoint, hand: Hand) => {
-			"worklet";
-			const piece = hand[i];
-			if (piece == null) {
-				return {
-					bottom: 0,
-					transform: [
-						{
-							translateX: 0
-						},
-						{
-							translateY: 0
-						},
-						{
-							scale: handBlockSize / GRID_BLOCK_SIZE
-						}
-					]
-				}
-			}
-			const zIndex = dragging ? 999 : acting ? 998 : 1;
-
-			const pieceHeight = piece.matrix.length;
-			const pieceWidth = piece.matrix[0].length;
-
-			const style = {
-				width: pieceWidth * GRID_BLOCK_SIZE,
-				height: pieceHeight * GRID_BLOCK_SIZE,
-				opacity: 1,
-				zIndex,
-				bottom: dragging ? DRAG_JUMP_LENGTH : 0,
-				transform: [
-					{
-						translateX:
-							dragging || acting
-								? offset.x.value
-								: 0,
-					},
-					{
-						translateY:
-							dragging || acting
-								? offset.y.value
-								: 0,
-					},
-					{
-						scale: dragging ? 1 : handBlockSize / GRID_BLOCK_SIZE
-					},
-				]
-			};
-
-			return style;
-		};
-
-		handPieces.push(
-			<View key={"v" + i} style={[styles.piece, { width: handBlockSize * 5, height: handBlockSize * 5 }]}>
-				<PieceDraggable id={id} key={`${i}`} createStyle={animatedStyle} hand={hand}>
-					{pieceBlocks}
-				</PieceDraggable>
-			</View>
-		)
 	}
-
-	return <View style={[styles.hand, { height: handBlockSize * 6, maxHeight: handBlockSize * 10 }]}>{handPieces}</View>
+	return blocks;
 }
 
 interface PieceDraggableProps {
-	children: any,
-	id: string,
-	createStyle: (sleeping: boolean, dragging: boolean, acting: boolean, offset: SharedPoint, hand: Hand) => object,
-	hand: any
+	children: any;
+	id: string;
+	handBlockSize: number;
+	pieceWidth: number;
+	pieceHeight: number;
+	pieceKey: string;
 }
 
-function PieceDraggable({ children, id, createStyle, hand, ...otherProps }: PieceDraggableProps) {
-	const { props, offset, state, setNodeLayout } = useDraggable({
-		id,
-	});
+function PieceDraggable({
+	children,
+	id,
+	handBlockSize,
+	pieceWidth,
+	pieceHeight,
+	pieceKey,
+}: PieceDraggableProps) {
+	const { props, offset, state, setNodeLayout } = useDraggable({ id });
 
-	// internally of react-native-dnd, the cache of this draggable's layout is only updated in onLayout
-	// reanimated styles/animated styles do not call onLayout
-	// because of above, react-native-dnd does not see width or height changes and collisions become off
-	// below is a very hacky fix
-	const updateLayout = () => {
+	// the cached draggable layout must be refreshed when the piece changes
+	useEffect(() => {
 		(setNodeLayout as any)(null);
-	}
+	}, [pieceKey, handBlockSize, pieceWidth, pieceHeight]);
 
 	const animatedStyle = useAnimatedStyle(() => {
-		const isSleeping = state.value === "sleeping"; // Should not animate if sleeping
-		const isActive = state.value === "dragging";
-		const isActing = state.value === "acting";
-		return createStyle(isSleeping, isActive, isActing, offset, hand.value);
-	}, [state, hand]);
+		const dragging = state.value === "dragging";
+		const acting = state.value === "acting";
+		return {
+			zIndex: dragging ? 999 : acting ? 998 : 1,
+			bottom: dragging ? DRAG_JUMP_LENGTH : 0,
+			transform: [
+				{ translateX: dragging || acting ? offset.x.value : 0 },
+				{ translateY: dragging || acting ? offset.y.value : 0 },
+				{ scale: dragging ? 1 : handBlockSize / GRID_BLOCK_SIZE },
+			],
+		};
+	}, [state, handBlockSize]);
 
-	// refresh the cached draggable layout only when the piece shape or drag state changes
-	useAnimatedReaction(
-		() => {
-			const piece = hand.value[Number(id)];
-			return `${state.value}:${piece ? piece.matrix.length + "x" + piece.matrix[0].length : "none"}`;
-		},
-		() => {
-			runOnJS(updateLayout)();
-		},
+	return (
+		<Animated.View
+			{...props}
+			style={[
+				{
+					width: pieceWidth * GRID_BLOCK_SIZE,
+					height: pieceHeight * GRID_BLOCK_SIZE,
+				},
+				animatedStyle,
+			]}
+		>
+			{children}
+		</Animated.View>
 	);
-
-	return <Animated.View {...props} style={animatedStyle} {...otherProps}>
-		{children}
-	</Animated.View>
 }
 
 const styles = StyleSheet.create({
-	emptyBlock: {
-		width: GRID_BLOCK_SIZE,
-		height: GRID_BLOCK_SIZE,
-		margin: 0,
-		borderWidth: 1,
-		borderRadius: 0,
-		position: 'absolute',
-		justifyContent: 'center',
-		alignItems: 'center',
-	},
 	hand: {
-		justifyContent: 'center',
-		alignItems: 'center',
-		flexDirection: 'row',
-		position: 'relative',
+		justifyContent: "center",
+		alignItems: "center",
+		flexDirection: "row",
+		flexWrap: "wrap",
 		marginTop: 24,
-		maxWidth: '100%',
-		flexWrap: 'wrap',
-		alignSelf: 'center',
+		maxWidth: "100%",
+		alignSelf: "center",
 	},
-	piece: {
-		position: 'relative',
-		justifyContent: 'center',
-		alignItems: 'center'
-	}
-})
+	slot: {
+		justifyContent: "center",
+		alignItems: "center",
+		position: "relative",
+	},
+	block: {
+		position: "absolute",
+	},
+});

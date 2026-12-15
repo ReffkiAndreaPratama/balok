@@ -72,6 +72,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 	// How many moves ago was the last broken line?
 	const lastBrokenLine = useSharedValue(0);
 	const timeLeft = useSharedValue(RUSH_SECONDS);
+	const breakPulse = useSharedValue(0);
 
 	const [ gameOver, setGameOver ] = useState<{ title: string, score: number } | null>(null);
 
@@ -152,6 +153,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 			if (linesBroken > 0) {
 				lastBrokenLine.value = 0;
 				combo.value += linesBroken;
+				breakPulse.value += linesBroken;
 				// line break score + combo multiplier stuff
 				score.value += linesBroken * boardLength * (combo.value / 2) * pieceBlockCount;
 			} else {
@@ -246,7 +248,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 					<StickyGameHud gameMode={gameMode} score={score}></StickyGameHud>
 					<DndProvider shouldDropWorklet={pieceOverlapsRectangle} springConfig={SPRING_CONFIG_MISSED_DRAG} onBegin={handleBegin} onFinalize={handleFinalize} onDragEnd={handleDragEnd} onUpdate={handleUpdate}>
 						<StatsGameHud score={score} combo={combo} lastBrokenLine={lastBrokenLine} hand={hand} timeLeft={isRush ? timeLeft : undefined}></StatsGameHud>
-						<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece}></BlockGrid>
+						<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece} breakPulse={breakPulse}></BlockGrid>
 						<HandPieces hand={hand}></HandPieces>
 					</DndProvider>
 					{gameOver && <GameOverOverlay title={gameOver.title} score={gameOver.score} onRestart={restartGame} onMenu={goToMenu} />}
